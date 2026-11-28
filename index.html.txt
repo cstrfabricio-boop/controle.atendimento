@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Ordens de Serviço</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        :root { --primaria: #2563eb; --sucesso: #16a34a; --aviso: #f59e0b; --perigo: #dc2626; --cinza: #64748b; --fundo: #f1f5f9; }
+        body { background: var(--fundo); min-height: 100vh; }
+        .cabecalho { background: white; padding: 1.5rem 2rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .cabecalho h1 { color: var(--primaria); font-size: 1.5rem; display: flex; align-items: center; gap: 0.5rem; }
+        .container { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+        
+        .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+        .card { background: white; padding: 1.25rem; border-radius: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .card h3 { font-size: 0.875rem; color: var(--cinza); margin-bottom: 0.5rem; }
+        .card .valor { font-size: 1.75rem; font-weight: bold; color: var(--primaria); }
+        .card.pago .valor { color: var(--sucesso); }
+        .card.pendente .valor { color: var(--aviso); }
+        
+        .navegacao { display: flex; gap: 0.5rem; margin-bottom: 2rem; flex-wrap: wrap; }
+        .aba { padding: 0.75rem 1.5rem; background: white; border: none; border-radius: 8px; cursor: pointer; font-size: 0.95rem; color: var(--cinza); transition: all 0.2s; }
+        .aba.ativa { background: var(--primaria); color: white; }
+        .aba:hover { background: #e2e8f0; }
+        .aba.ativa:hover { background: #1d4ed8; }
+        
+        .painel { display: none; }
+        .painel.visivel { display: block; animation: aparecer 0.3s ease; }
+        @keyframes aparecer { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .formulario { background: white; padding: 2rem; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 2rem; }
+        .formulario h2 { font-size: 1.25rem; margin-bottom: 1.5rem; color: #1e293b; }
+        .linha { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; }
+        .grupo { flex: 1; min-width: 200px; }
+        label { display: block; margin-bottom: 0.5rem; font-weight: 500; color: #334155; font-size: 0.9rem; }
+        input, select, textarea { width: 100%; padding: 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primaria); box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+        button { padding: 0.75rem 1.5rem; border: none; border-radius: 6px; font-size: 0.95rem; font-weight: 500; cursor: pointer; transition: background 0.2s; }
+        .btn-principal { background: var(--primaria); color: white; }
+        .btn-principal:hover { background: #1d4ed8; }
+        .btn-sucesso { background: var(--sucesso); color: white; }
+        .btn-sucesso:hover { background: #15803d; }
+        .btn-perigo { background: var(--perigo); color: white; }
+        .btn-perigo:hover { background: #b91c1c; }
+        .btn-aviso { background: var(--aviso); color: white; }
+        .btn-aviso:hover { background: #d97706; }
+        
+        .barra-busca { display: flex; gap: 0.75rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+        .barra-busca input { flex: 1; min-width: 250px; }
+        
+        .tabela { background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.05); overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 0.9rem 1rem; text-align: left; border-bottom: 1px solid #e2e8f0; font-size: 0.9rem; }
+        th { background: #f8fafc; font-weight: 600; color: #475569; }
+        tr:hover { background: #f8fafc; }
+        .status { display: inline-block; padding: 0.25rem 0.75rem; border-radius: 20px; font-size: 0.78rem; font-weight: 500; }
+        .status.aberta { background: #dbeafe; color: #1e40af; }
+        .status.andamento { background: #fef3c7; color: #92400e; }
+        .status.concluida { background: #dcfce7; color: #166534; }
+        .status.paga { background: #d1fae5; color: #065f46; }
+        .status.cancelada { background: #fee2e2; color: #991b1b; }
+        
+        .acoes { display: flex; gap: 0.3rem; }
+        .btn-acao { padding: 0.35rem 0.6rem; font-size: 0.8rem; }
+        
+        .vazio { text-align: center; padding: 3rem; color: var(--cinza); }
+        .vazio svg { width: 60px; height: 60px; margin-bottom: 1rem; opacity: 0.3; }
+        
+        .resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-top: 1.5rem; }
+        .resumo-item { padding: 1rem; background: #f8fafc; border-radius: 8px; text-align: center; }
+        .resumo-item span { display: block; font-size: 1.5rem; font-weight: bold; color: var(--primaria); }
+        
+        .rodape { text-align: center; margin-top: 3rem; padding: 2rem; color: var(--cinza); font-size: 0.85rem; }
+        
+        @media(max-width: 768px) {
+            .container { padding: 1rem; }
+            th, td { padding: 0.6rem 0.5rem; font-size: 0.8rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="cabecalho">
+        <h1>📋 Sistema de Ordens de Serviço e Faturamento</h1>
+    </div>
+    
+    <div class="container">
+        <!-- CARDS RESUMO -->
+        <div class="cards">
+            <div class="card">
+                <h3>Total de OS</h3>
+                <div class="valor" id="card-total">0</div>
+            </div>
+            <div class="card pago">
+                <h3>✅ Faturado (R$)</h3>
+                <div class="valor" id="card-faturado">R$ 0,00</div>
+            </div>
+            <div class="card pendente">
+                <h3>⏳ Pendente (R$)</h3>
+                <div class="valor" id="card-pendente">R$ 0,00</div>
+            </div>
+            <div class="card">
+                <h3>Este Mês</h3>
+                <div class="valor" id="card-mes">R$ 0,00</div>
+            </div>
+        </div>
+        
+        <!-- ABAS -->
+        <div class="navegacao">
+            <button class="aba ativa" onclick="mostrarAba('cadastro')">📝 Nova OS</button>
+            <button class="aba" onclick="mostrarAba('lista')">📄 Todas as Ordens</button>
+            <button class="aba" onclick="mostrarAba('faturamento')">💰 Faturamento</button>
+            <button class="aba" onclick="mostrarAba('relatorios')">📊 Relatórios</button>
+        </div>
+        
+        <!-- PAINEL CADASTRO -->
+        <div id="painel-cadastro" class="painel visivel">
+            <div class="formulario">
+                <h2>Cadastrar Nova Ordem de Serviço</h2>
+                <form id="form-os">
+                    <div class="linha">
+                        <div class="grupo">
+                            <label>Nº da OS</label>
+                            <input type="text" id="os-numero" readonly style="background: #f1f5f9;">
+                        </div>
+                        <div class="grupo">
+                            <label>Data</label>
+                            <input type="date" id="os-data" required>
+                        </div>
+                        <div class="grupo">
+                            <label>Status</label>
+                            <select id="os-status">
+                                <option value="aberta">Aberta</option>
+                                <option value="andamento">Em andamento</option>
+                                <option value="concluida">Concluída</option>
+                                <option value="paga">✅ Faturada / Paga</option>
+                                <option value="cancelada">Cancelada</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="linha">
+                        <div class="grupo">
+                            <label>Cliente *</label>
+                            <input type="text" id="os-cliente" required placeholder="Nome do cliente">
+                        </div>
+                        <div class="grupo">
+                            <label>Equipamento / Serviço</label>
+                            <input type="text" id="os-equipamento" placeholder="Ex: Notebook, Celular, Instalação...">
+                        </div>
+                    </div>
+                    <div class="linha">
+                        <div class="grupo" style="flex: 2;">
+                            <label>Descrição do Problema / Serviço *</label>
+                            <textarea id="os-descricao" rows="3" required placeholder="Descreva o que foi feito ou o problema..."></textarea>
+                        </div>
+                    </div>
+                    <div class="linha">
+                        <div class="grupo">
+                            <label>Técnico / Responsável</label>
+                            <input type="text" id="os-tecnico" placeholder="Seu nome ou do profissional">
+                        </div>
+                        <div class="grupo">
+                            <label>Valor R$ *</label>
+                            <input type="number" step="0.01" id="os-valor" required placeholder="0,00">
+                        </div>
+                        <div class="grupo">
+                            <label>Forma de Pagamento</label>
+                            <select id="os-pagamento">
+                                <option value="">Não informado</option>
+                                <option value="dinheiro">Dinheiro</option>
+                                <option value="pix">PIX</option>
+                                <option value="cartao">Cartão</option>
+                                <option value="boleto">Boleto</option>
+                                <option value="a-receber">A Receber</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="linha">
+                        <div class="grupo" style="flex: 2;">
+                            <label>Observações</label>
+                            <textarea id="os-obs" rows="2" placeholder="Garantia, prazos, contato..."></textarea>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-principal">✅ Salvar Ordem de Serviço</button>
+                </form>
+            </div>
+        </div>
+        
+        <!-- PAINEL LISTA -->
+        <div id="painel-lista" class="painel">
+            <div class="barra-busca">
+                <input type="text" id="busca-texto" placeholder="🔍 Buscar por número, cliente ou equipamento..." oninput="atualizarLista()">
+                <select id="filtro-status" onchange="atualizarLista()">
+                    <option value="todos">Todos os status</option>
+                    <option value="aberta">Aberta</option>
+                    <option value="andamento">Em andamento</option>
+                    <option value="concluida">Concluída</option>
+                    <option value="paga">Faturada / Paga</option>
+                    <option value="cancelada">Cancelada</option>
+                </select>
+                <button class="btn-principal" onclick="exportarPDF()">📄 Exportar</button>
+            </div>
+            <div class="tabela">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nº</th>
+                            <th>Data</th>
+                            <th>Cliente</th>
+                            <th>Serviço</th>
+                            <th>Valor</th>
+                            <th>Status</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabela-dados">
+                        <!-- DADOS INSERIDOS AQUI -->
+                    </tbody>
+                </table>
+            </div>
+            <div class="vazio" id="lista-vazio" style="display: none;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.5L19 8.5V19a2 2 0 01-2 2z"/>
+                </svg>
+                <p>Nenhuma ordem de serviço encontrada.</p>
+            </div>
+        </div>
+        
+        <!-- PAINEL FATURAMENTO -->
+        <div id="painel-faturamento" class="painel">
+            <h2 style="margin-bottom: 1.5rem;">💰 Controle de Faturamento</h2>
+            <div class="barra-busca">
+                <input type="month" id="filtro-mes" onchange="atualizarFaturamento()">
+                <button class="btn-aviso" onclick="atualizarFaturamento()">🔄 Atualizar</button>
+            </div>
+            <div class="resumo">
+                <div class="resumo-item">
+                    <span id="fat-total-mes">R$ 0,00</span>
+                    <strong>Total do Mês</strong>
+                </div>
+                <div class="resumo-item">
+                    <span id="fat-pago">R$ 0,00</span>
+                    <strong>✅ Recebido</strong>
+                </div>
+                <div class="resumo-item">
+                    <span id="fat-pendente">R$ 0,00</span>
+                    <strong>⏳ A Receber</strong>
+                </div>
+                <div class="resumo-item">
+                    <span id="fat-qtd">0</span>
+                    <strong>Quantidade de OS</strong>
+                </div>
+            </div>
+            <h3 style="margin: 2rem 0 1rem;">Detalhamento</h3>
+            <div class="tabela">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nº</th>
+                            <th>Data</th>
+                            <th>Cliente</th>
+                            <th>Valor</th>
+                            <th>Pagamento</th>
+                            <th>Status</th>
+                            <th>Ação</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabela-faturamento">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- PAINEL RELATÓRIOS -->
+        <div id="painel-relatorios" class="painel">
+            <h2 style="margin-bottom: 1.5rem;">📊 Relatórios</h2>
+            <div class="
